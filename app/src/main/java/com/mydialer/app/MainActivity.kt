@@ -133,6 +133,12 @@ class MainActivity : Activity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        val dial = intent?.getStringExtra("dial")
+        if (dial != null) {
+            keypad.setNumber(dial)
+            select(3)
+            intent.removeExtra("dial")
+        }
         val data = intent?.data
         if (data != null && data.scheme == "tel") {
             keypad.setNumber(Uri.decode(data.schemeSpecificPart ?: ""))

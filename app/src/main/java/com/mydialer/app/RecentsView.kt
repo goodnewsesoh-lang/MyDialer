@@ -8,7 +8,11 @@ import android.provider.CallLog
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
 import android.widget.BaseAdapter
+import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -50,6 +54,7 @@ class RecentsView(private val act: Activity) : LinearLayout(act) {
     private val filterNames = listOf("All", "Missed", "Received", "Dialed", "Top")
     private val chips = ArrayList<TextView>()
     private val list = ListView(act)
+    private val search = EditText(act)
     private val message = Util.text(act, "", 16f, AppTheme.muted)
     private var filter = 0
     private var all: List<Entry> = emptyList()
@@ -76,6 +81,9 @@ class RecentsView(private val act: Activity) : LinearLayout(act) {
     init {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(AppTheme.bg)
+        // keep the keyboard from popping up by itself
+        isFocusableInTouchMode = true
+        descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
 
         val top = LinearLayout(act)
         top.orientation = LinearLayout.HORIZONTAL
@@ -90,6 +98,22 @@ class RecentsView(private val act: Activity) : LinearLayout(act) {
         stats.setOnClickListener { act.startActivity(Intent(act, StatsActivity::class.java)) }
         top.addView(stats, LinearLayout.LayoutParams(Util.dp(act, 44), Util.dp(act, 44)))
         addView(top)
+
+        search.hint = "Search calls by name or number"
+        search.inputType = InputType.TYPE_CLASS_TEXT
+        search.isSingleLine = true
+        Util.styleField(act, search)
+        search.background = Util.roundBg(act, AppTheme.card, 24)
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                applyFilter()
+            }
+        })
+        val slp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        slp.setMargins(Util.dp(act, 16), Util.dp(act, 8), Util.dp(act, 16), 0)
+        addView(search, slp)
 
         val chipRow = LinearLayout(act)
         chipRow.orientation = LinearLayout.HORIZONTAL
@@ -184,11 +208,24 @@ class RecentsView(private val act: Activity) : LinearLayout(act) {
         }.start()
     }
 
+    /** The calls that match what is typed in the search box. */
+    private fun searched(): List<Entry> {
+        val q = search.text.toString().trim()
+        if (q.isEmpty()) return all
+        val digits = q.filter { it.isDigit() }
+        return all.filter { e ->
+            (e.name?.contains(q, ignoreCase = true) == true) ||
+                e.number.contains(q) ||
+                (digits.length >= 2 && e.number.filter { it.isDigit() }.contains(digits))
+        }
+    }
+
     private fun applyFilter() {
+        val pool = searched()
         val lines = ArrayList<Line>()
         if (filter == 4) {
             val map = LinkedHashMap<String, Agg>()
-            for (e in all) {
+            for (e in pool) {
                 if (e.number.isBlank()) continue
                 val a = map.getOrPut(e.number) { Agg(0, 0L, e.name, e.thumbUri) }
                 a.count++
@@ -208,7 +245,7 @@ class RecentsView(private val act: Activity) : LinearLayout(act) {
                 lines.add(Line(entry.key, title, sub, a.thumb, AppTheme.text, 0, 0, count))
             }
         } else {
-            for (e in all) {
+            for (e in pool) {
                 val keep = when (filter) {
                     1 -> e.type == CallLog.Calls.MISSED_TYPE
                     2 -> e.type == CallLog.Calls.INCOMING_TYPE
@@ -222,7 +259,8 @@ class RecentsView(private val act: Activity) : LinearLayout(act) {
         adapter.notifyDataSetChanged()
         styleChips()
         if (shown.isEmpty()) {
-            message.text = if (filter == 4) "No calls yet." else "No calls here yet."
+            message.text = if (search.text.isNotBlank()) "No calls match your search."
+            else if (filter == 4) "No calls yet." else "No calls here yet."
             message.visibility = View.VISIBLE
         } else {
             message.visibility = View.GONE

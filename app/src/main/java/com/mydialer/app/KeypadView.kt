@@ -109,7 +109,18 @@ class KeypadView(private val act: Activity) : LinearLayout(act) {
         bottom.orientation = LinearLayout.HORIZONTAL
         bottom.gravity = Gravity.CENTER_VERTICAL
 
-        bottom.addView(TextView(act), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        val recharge = LinearLayout(act)
+        recharge.orientation = LinearLayout.VERTICAL
+        recharge.gravity = Gravity.CENTER
+        recharge.addView(
+            Util.icon(act, R.drawable.ic_recharge, AppTheme.accent),
+            LinearLayout.LayoutParams(Util.dp(act, 24), Util.dp(act, 24))
+        )
+        val rText = Util.text(act, "Recharge", 11f, AppTheme.muted, true)
+        rText.gravity = Gravity.CENTER
+        recharge.addView(rText)
+        recharge.setOnClickListener { act.startActivity(android.content.Intent(act, RechargeActivity::class.java)) }
+        bottom.addView(recharge, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
 
         callSlot.orientation = LinearLayout.HORIZONTAL
         buildCallButtons(Util.sims(act))

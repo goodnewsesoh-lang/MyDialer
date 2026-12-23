@@ -97,6 +97,9 @@ class SettingsView(private val act: MainActivity) : ScrollView(act) {
 
         // ----- Tools -----
         val tools = section("CALL TOOLS")
+        addRow(tools, actionRow("Recharge", "Scan a recharge card, recharge, or check your airtime.") {
+            act.startActivity(Intent(act, RechargeActivity::class.java))
+        })
         addRow(tools, actionRow("Call stats", "See how much you talk each week, with a chart.") {
             act.startActivity(Intent(act, StatsActivity::class.java))
         })
