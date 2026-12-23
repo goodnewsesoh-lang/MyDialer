@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -49,3 +52,14 @@ jobs:
         with:
           name: MyDialer-APK
           path: app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish a download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk MyDialer.apk
+          gh release create "build-${{ github.run_number }}" MyDialer.apk \
+            --repo "${{ github.repository }}" \
+            --title "MyDialer build ${{ github.run_number }}" \
+            --notes "Tap MyDialer.apk below to download and install." \
+            --latest
